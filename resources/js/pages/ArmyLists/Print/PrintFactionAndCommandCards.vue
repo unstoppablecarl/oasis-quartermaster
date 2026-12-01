@@ -5,11 +5,13 @@ import { chunk } from '../../../lib/utils'
 import PrintCardPages from '../Components/PrintCardPages.vue'
 
 const {
+    printCardFronts,
     printCardBacks,
     printCardsInColor,
     printCommandCards,
     printFactionCard,
 } = defineProps<{
+    printCardFronts: boolean
     printCardBacks: boolean
     printCardsInColor: boolean
     printCommandCards: boolean
@@ -26,9 +28,10 @@ const pages = computed(() => {
     if (printCommandCards) {
         cards.push(...commandCards.value)
     }
-    if (!printCardBacks) {
-        cards = cards.filter((c) => c.side === 'Front')
-    }
+
+    cards = cards.filter((c) => {
+        return (printCardFronts && c.side === 'Front') || (printCardBacks && c.side === 'Back')
+    })
 
     return chunk(cards, cardsPerPage)
 })

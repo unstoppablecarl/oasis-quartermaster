@@ -7,12 +7,7 @@ import { COMMANDS } from '../../data/commands'
 import { FACTIONS } from '../../data/factions'
 import { UNITS } from '../../data/units'
 import AppFooter from '../components/AppFooter.vue'
-import {
-    type Card,
-    getCommandCards,
-    getFactionCards,
-    getUnitCards,
-} from '../composables/useArmyList'
+import { type Card, getCommandCards, getFactionCards, getUnitCards } from '../composables/useArmyList'
 import { chunk } from '../lib/utils'
 import ArmyListItemHeader from './ArmyLists/Components/ArmyListItemHeader.vue'
 import PrintCardPages from './ArmyLists/Components/PrintCardPages.vue'
@@ -28,20 +23,24 @@ const cardsPerPage = 4
 const printCardsInColor = ref(true)
 const printPageNumbers = ref(true)
 const printUnitCards = ref(true)
+const printUnitCardFronts = ref(true)
 const printUnitCardBacks = ref(true)
 const printEachUnitOnSeparatePage = ref(true)
 const printFactionCards = ref(true)
 const printCommandCards = ref(true)
+const printCommandCardFronts = ref(true)
 const printCommandCardBacks = ref(true)
 
-function frontsOnly(cards: Card[]): Card[] {
-    return cards.filter((card) => card.side === 'Front')
+function filterCards(cards: Card[], fronts: boolean, backs: boolean): Card[] {
+    return cards.filter((card) => {
+        return (fronts && card.side === 'Front') || (backs && card.side === 'Back')
+    })
 }
 
 function unitCardsFor(units: Parameters<typeof getUnitCards>[0]): Card[] {
     const cards = getUnitCards(units)
 
-    return printUnitCardBacks.value ? cards : frontsOnly(cards)
+    return filterCards(cards, printUnitCardFronts.value, printUnitCardBacks.value)
 }
 
 const factionCards = computed(() => {
@@ -61,7 +60,7 @@ const commandCards = computed(() => {
 
     const cards = getCommandCards(Object.values(COMMANDS))
 
-    return printCommandCardBacks.value ? cards : frontsOnly(cards)
+    return filterCards(cards, printCommandCardFronts.value, printCommandCardBacks.value)
 })
 
 const pages = computed(() => {
@@ -119,6 +118,14 @@ function print() {
                         Print Unit Cards
                     </BFormCheckbox>
                     <BFormCheckbox
+                        v-model="printUnitCardFronts"
+                        id="print_unit_card_fronts"
+                        :unchecked-value="false"
+                        :disabled="!printUnitCards"
+                    >
+                        Print Unit Card Fronts
+                    </BFormCheckbox>
+                    <BFormCheckbox
                         v-model="printUnitCardBacks"
                         id="print_unit_card_backs"
                         :unchecked-value="false"
@@ -151,6 +158,14 @@ function print() {
                         :unchecked-value="false"
                     >
                         Print Command Cards
+                    </BFormCheckbox>
+                    <BFormCheckbox
+                        v-model="printCommandCardFronts"
+                        id="print_command_card_fronts"
+                        :unchecked-value="false"
+                        :disabled="!printCommandCards"
+                    >
+                        Print Command Card Fronts
                     </BFormCheckbox>
                     <BFormCheckbox
                         v-model="printCommandCardBacks"

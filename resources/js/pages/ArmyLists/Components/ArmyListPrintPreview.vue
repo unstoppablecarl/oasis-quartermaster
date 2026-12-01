@@ -57,6 +57,7 @@ function printModeHref(mode: string) {
 const { isCurrentUrl } = useCurrentUrl()
 
 const printCardsInColor = ref(true)
+const printCardFronts = ref(true)
 const printCardBacks = ref(true)
 const printFactionCard = ref(true)
 const printCommandCards = ref(true)
@@ -94,6 +95,13 @@ const printCommandCards = ref(true)
                         :unchecked-value="false"
                     >
                         Print Cards in Color
+                    </BFormCheckbox>
+                    <BFormCheckbox
+                        v-model="printCardFronts"
+                        id="print_card_fronts"
+                        :unchecked-value="false"
+                    >
+                        Print Card Fronts
                     </BFormCheckbox>
                     <BFormCheckbox
                         v-model="printCardBacks"
@@ -143,6 +151,7 @@ const printCommandCards = ref(true)
             <div class="output-container">
                 <PrintUnitCards
                     v-if="printMode === PRINT_MODE_UNIT_CARDS"
+                    :print-card-fronts="printCardFronts"
                     :print-card-backs="printCardBacks"
                     :print-cards-in-color="printCardsInColor"
                 />
@@ -151,6 +160,7 @@ const printCommandCards = ref(true)
 
                 <PrintFactionAndCommandCards
                     v-if="printMode === PRINT_MODE_FACTION_AND_COMMAND_CARDS"
+                    :print-card-fronts="printCardFronts"
                     :print-card-backs="printCardBacks"
                     :print-cards-in-color="printCardsInColor"
                     :print-faction-card="printFactionCard"
