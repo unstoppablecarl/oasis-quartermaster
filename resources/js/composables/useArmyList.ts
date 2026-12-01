@@ -167,6 +167,12 @@ export function getUnitCards(
                 cardImage: front,
                 type,
             })
+            output.push({
+                display_name,
+                side: 'Back',
+                cardImage: unit.card_back,
+                type,
+            })
         }
         if (!unit.cards_front.length) {
             output.push({
@@ -176,12 +182,6 @@ export function getUnitCards(
                 type,
             })
         }
-        output.push({
-            display_name,
-            side: 'Back',
-            cardImage: unit.card_back,
-            type,
-        })
     }
 
     return output
