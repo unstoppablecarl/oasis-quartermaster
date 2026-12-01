@@ -7,10 +7,18 @@ import { COMMANDS } from '../../data/commands'
 import { FACTIONS } from '../../data/factions'
 import { UNITS } from '../../data/units'
 import AppFooter from '../components/AppFooter.vue'
-import { type Card, getCommandCards, getFactionCards, getUnitCards } from '../composables/useArmyList'
+import {
+    type Card,
+    type CardSide,
+    getCommandCards,
+    getDoubleSidedPages,
+    getFactionCards,
+    getUnitCards,
+} from '../composables/useArmyList'
 import { chunk } from '../lib/utils'
 import ArmyListItemHeader from './ArmyLists/Components/ArmyListItemHeader.vue'
 import PrintCardPages from './ArmyLists/Components/PrintCardPages.vue'
+import PrintDoubleSidedFormInput from './ArmyLists/Components/PrintDoubleSidedFormInput.vue'
 import PrintSettings from './ArmyLists/Print/PrintSettings.vue'
 
 setLayoutProps({
@@ -19,9 +27,12 @@ setLayoutProps({
 })
 
 const cardsPerPage = 4
+const columnsPerPage = 2
 
 const printCardsInColor = ref(true)
 const printPageNumbers = ref(true)
+const printDoubleSided = ref(false)
+const printDoubleSidedSide = ref<CardSide>('Front')
 const printUnitCards = ref(true)
 const printUnitCardFronts = ref(true)
 const printUnitCardBacks = ref(true)
@@ -32,6 +43,10 @@ const printCommandCardFronts = ref(true)
 const printCommandCardBacks = ref(true)
 
 function filterCards(cards: Card[], fronts: boolean, backs: boolean): Card[] {
+    if (printDoubleSided.value) {
+        return cards
+    }
+
     return cards.filter((card) => {
         return (fronts && card.side === 'Front') || (backs && card.side === 'Back')
     })
@@ -63,19 +78,30 @@ const commandCards = computed(() => {
     return filterCards(cards, printCommandCardFronts.value, printCommandCardBacks.value)
 })
 
+function toPages(cards: Card[]): (Card | null)[][] {
+    if (printDoubleSided.value) {
+        return getDoubleSidedPages(
+            cards,
+            cardsPerPage,
+            columnsPerPage,
+            printDoubleSidedSide.value,
+        )
+    }
+
+    return chunk(cards, cardsPerPage)
+}
+
 const pages = computed(() => {
     const units = printUnitCards.value ? Object.values(UNITS) : []
     const otherCards = [...factionCards.value, ...commandCards.value]
 
-    if (!printEachUnitOnSeparatePage.value) {
-        return chunk([...unitCardsFor(units), ...otherCards], cardsPerPage)
+    if (printDoubleSided.value || !printEachUnitOnSeparatePage.value) {
+        return toPages([...unitCardsFor(units), ...otherCards])
     }
 
     return [
-        ...units.flatMap((unit) =>
-            chunk(unitCardsFor([unit]), cardsPerPage),
-        ),
-        ...chunk(otherCards, cardsPerPage),
+        ...units.flatMap((unit) => toPages(unitCardsFor([unit]))),
+        ...toPages(otherCards),
     ]
 })
 
@@ -109,6 +135,11 @@ function print() {
                         Print Page Numbers
                     </BFormCheckbox>
 
+                    <PrintDoubleSidedFormInput
+                        v-model:print-double-sided="printDoubleSided"
+                        v-model:print-double-sided-side="printDoubleSidedSide"
+                    />
+
                     <div class="fw-bold mt-3 mb-2">Unit Cards</div>
                     <BFormCheckbox
                         v-model="printUnitCards"
@@ -121,7 +152,7 @@ function print() {
                         v-model="printUnitCardFronts"
                         id="print_unit_card_fronts"
                         :unchecked-value="false"
-                        :disabled="!printUnitCards"
+                        :disabled="!printUnitCards || printDoubleSided"
                     >
                         Print Unit Card Fronts
                     </BFormCheckbox>
@@ -129,7 +160,7 @@ function print() {
                         v-model="printUnitCardBacks"
                         id="print_unit_card_backs"
                         :unchecked-value="false"
-                        :disabled="!printUnitCards"
+                        :disabled="!printUnitCards || printDoubleSided"
                     >
                         Print Unit Card Backs
                     </BFormCheckbox>
@@ -137,7 +168,7 @@ function print() {
                         v-model="printEachUnitOnSeparatePage"
                         id="print_each_unit_on_separate_page"
                         :unchecked-value="false"
-                        :disabled="!printUnitCards"
+                        :disabled="!printUnitCards || printDoubleSided"
                     >
                         Print Each Unit on a Separate Page
                     </BFormCheckbox>
@@ -163,7 +194,7 @@ function print() {
                         v-model="printCommandCardFronts"
                         id="print_command_card_fronts"
                         :unchecked-value="false"
-                        :disabled="!printCommandCards"
+                        :disabled="!printCommandCards || printDoubleSided"
                     >
                         Print Command Card Fronts
                     </BFormCheckbox>
@@ -171,7 +202,7 @@ function print() {
                         v-model="printCommandCardBacks"
                         id="print_command_card_backs"
                         :unchecked-value="false"
-                        :disabled="!printCommandCards"
+                        :disabled="!printCommandCards || printDoubleSided"
                     >
                         Print Command Card Backs
                     </BFormCheckbox>

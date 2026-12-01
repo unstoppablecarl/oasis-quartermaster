@@ -231,6 +231,46 @@ export function getFactionCards(factionId: FactionId): Card[] {
     ]
 }
 
+/**
+ * Arrange one side of the cards for double-sided (long edge flip) printing.
+ * Fronts and backs are printed as separate stacks; back pages are mirrored
+ * horizontally so each back lands behind its front. Empty slots are null.
+ */
+export function getDoubleSidedPages(
+    cards: Card[],
+    cardsPerPage: number,
+    columnsPerPage: number,
+    side: CardSide,
+): (Card | null)[][] {
+    const pairs: { front: Card; back: Card | null }[] = []
+    cards.forEach((card, index) => {
+        if (card.side !== 'Front') {
+            return
+        }
+        const next = cards[index + 1]
+        pairs.push({ front: card, back: next?.side === 'Back' ? next : null })
+    })
+
+    const pages: (Card | null)[][] = []
+    for (let start = 0; start < pairs.length; start += cardsPerPage) {
+        const pagePairs = pairs.slice(start, start + cardsPerPage)
+        if (side === 'Front') {
+            pages.push(pagePairs.map((pair) => pair.front))
+            continue
+        }
+
+        const backs: (Card | null)[] = []
+        for (let slot = 0; slot < cardsPerPage; slot++) {
+            const row = Math.floor(slot / columnsPerPage)
+            const column = columnsPerPage - 1 - (slot % columnsPerPage)
+            backs.push(pagePairs[row * columnsPerPage + column]?.back ?? null)
+        }
+        pages.push(backs)
+    }
+
+    return pages
+}
+
 export function getArmyListTypeName(armyList: {
     army_list_type_id: number | null
 }) {

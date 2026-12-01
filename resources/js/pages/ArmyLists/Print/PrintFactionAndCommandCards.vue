@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { injectArmyList } from '../../../composables/useArmyList'
+import { type CardSide, getDoubleSidedPages, injectArmyList } from '../../../composables/useArmyList'
 import { chunk } from '../../../lib/utils'
 import PrintCardPages from '../Components/PrintCardPages.vue'
 
@@ -10,16 +10,21 @@ const {
     printCardsInColor,
     printCommandCards,
     printFactionCard,
+    printDoubleSided,
+    printDoubleSidedSide,
 } = defineProps<{
     printCardFronts: boolean
     printCardBacks: boolean
     printCardsInColor: boolean
     printCommandCards: boolean
     printFactionCard: boolean
+    printDoubleSided: boolean
+    printDoubleSidedSide: CardSide
 }>()
 const { commandCards, factionCards } = injectArmyList()
 
 const cardsPerPage = 4
+const columnsPerPage = 2
 const pages = computed(() => {
     let cards = []
     if (printFactionCard) {
@@ -27,6 +32,15 @@ const pages = computed(() => {
     }
     if (printCommandCards) {
         cards.push(...commandCards.value)
+    }
+
+    if (printDoubleSided) {
+        return getDoubleSidedPages(
+            cards,
+            cardsPerPage,
+            columnsPerPage,
+            printDoubleSidedSide,
+        )
     }
 
     cards = cards.filter((c) => {

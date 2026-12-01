@@ -4,14 +4,15 @@ import { PhPrinter } from '@phosphor-icons/vue'
 import { BFormCheckbox } from 'bootstrap-vue-next'
 import { computed, ref } from 'vue'
 import AppFooter from '../../../components/AppFooter.vue'
+import { type CardSide, injectArmyList } from '../../../composables/useArmyList'
 import { useCurrentUrl } from '../../../composables/useCurrentUrl'
-import { injectArmyList } from '../../../composables/useArmyList'
 import { print as printRoute } from '../../../routes/army-lists'
 import { print as draftPrintRoute } from '../../../routes/army-lists/draft'
 import PrintFactionAndCommandCards from '../Print/PrintFactionAndCommandCards.vue'
 import PrintSettings from '../Print/PrintSettings.vue'
 import PrintUnitCards from '../Print/PrintUnitCards.vue'
 import PrintUnitList from '../Print/PrintUnitList.vue'
+import PrintDoubleSidedFormInput from './PrintDoubleSidedFormInput.vue'
 
 const { printMode } = defineProps<{
     printMode: string
@@ -59,6 +60,8 @@ const { isCurrentUrl } = useCurrentUrl()
 const printCardsInColor = ref(true)
 const printCardFronts = ref(true)
 const printCardBacks = ref(true)
+const printDoubleSided = ref(false)
+const printDoubleSidedSide = ref<CardSide>('Front')
 const printFactionCard = ref(true)
 const printCommandCards = ref(true)
 </script>
@@ -100,6 +103,7 @@ const printCommandCards = ref(true)
                         v-model="printCardFronts"
                         id="print_card_fronts"
                         :unchecked-value="false"
+                        :disabled="printDoubleSided"
                     >
                         Print Card Fronts
                     </BFormCheckbox>
@@ -107,9 +111,14 @@ const printCommandCards = ref(true)
                         v-model="printCardBacks"
                         id="print_card_backs"
                         :unchecked-value="false"
+                        :disabled="printDoubleSided"
                     >
                         Print Card Backs
                     </BFormCheckbox>
+                    <PrintDoubleSidedFormInput
+                        v-model:print-double-sided="printDoubleSided"
+                        v-model:print-double-sided-side="printDoubleSidedSide"
+                    />
                 </template>
                 <template
                     v-if="printMode === PRINT_MODE_FACTION_AND_COMMAND_CARDS"
@@ -154,6 +163,8 @@ const printCommandCards = ref(true)
                     :print-card-fronts="printCardFronts"
                     :print-card-backs="printCardBacks"
                     :print-cards-in-color="printCardsInColor"
+                    :print-double-sided="printDoubleSided"
+                    :print-double-sided-side="printDoubleSidedSide"
                 />
 
                 <PrintUnitList v-if="printMode === PRINT_MODE_LIST" />
@@ -163,6 +174,8 @@ const printCommandCards = ref(true)
                     :print-card-fronts="printCardFronts"
                     :print-card-backs="printCardBacks"
                     :print-cards-in-color="printCardsInColor"
+                    :print-double-sided="printDoubleSided"
+                    :print-double-sided-side="printDoubleSidedSide"
                     :print-faction-card="printFactionCard"
                     :print-command-cards="printCommandCards"
                 />
